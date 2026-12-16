@@ -126,7 +126,7 @@ async function awake(y){ try{ if(y && !lock && navigator.wakeLock){ lock = await
 /* ── 그리기 ── */
 const on = (id, f) => { const e = $(id); if(e) e.onclick = f; };
 const five = n => `<div class="five">${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
-function draw(cls, html){ app.className = cls; document.body.style.background = cls === 'wait' ? '#17606b' : cls === 'gr' ? '#d8402c' : ''; app.innerHTML = html; }
+function draw(cls, html){ app.className = cls; document.body.style.background = cls === 'wait' ? '#17606b' : cls === 'gr' ? '#d8402c' : ''; app.innerHTML = html; tell('hi'); }
 const standalone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 
@@ -246,7 +246,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 addEventListener('pointerdown', wake);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && me && !busy) refresh(); });
 for(const f of ['gold', 'silver']){ const i = new Image(); i.src = '/game/' + f + '.webp'; }
-if(embed){ tell('hi'); waitView('산신령이<br>올라오고 있어요', ''); } else if(me) homeView();
+if(embed) waitView('산신령이<br>올라오고 있어요', ''); else if(me) homeView();
 refresh();
 </script>
 </body>
