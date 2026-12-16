@@ -1186,6 +1186,7 @@ async function loadSpot(){
 /* 6시간마다 새로고침 — 단, 서버가 안 열리면(매달려도 10초) 하지 않고 5분 뒤 다시 봄
    (끊긴 채로 새로고침하면 브라우저 오류 화면만 남아 마지막 값도 못 보여 줌) */
 async function safeReload(){
+  if(window.KH_GAME_ON){ setTimeout(safeReload,60*1000); return; }   // 산신령 게임 중이면 끝난 뒤에 (game/tv.js)
   try{
     await fetchT(`${location.pathname}?ping=${Date.now()}`,{cache:'no-store'});
     location.reload();
@@ -1216,5 +1217,7 @@ if(!THEME){
   addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>safe('chart',()=>renderChart(recentPoints(S.spot && S.spot.points, clockNow()))),200);});
 }
 </script>
+<!-- 산신령 게임 (오른쪽 반 · 게임 폰에서 누를 때만) — 시세와 따로라 이 파일이 안 열려도 시세는 그대로 -->
+<script src="/game/tv.js" async></script>
 </body>
 </html>

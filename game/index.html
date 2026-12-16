@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>산신령 게임</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f6ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="산신령 게임">
+<link rel="manifest" href="/game/app.webmanifest">
+<link rel="icon" href="/game/icon-192.png">
+<link rel="apple-touch-icon" href="/game/icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&display=swap" media="print" onload="this.media='all'">
+<!--
+  산신령 게임 — 매장 서브폰 앱 (2026-12-16)
+  · 게임만 하는 화면 — 장부 · 시세 · 손님 정보는 하나도 없음
+  · 처음 한 번 장부(셋팅 → 산신령 게임)에서 만든 6자리 번호로 매장과 이음 → 그 뒤로는 열면 바로 게임
+  · 무엇이 나올지는 장부가 반반으로 정함 (이 화면에서는 못 고름) · 누른 뒤 4초 동안은 결과를 안 보여 줌 (TV 와 같은 박자)
+  · 공개 저장소라 비밀 값은 적지 않음 — 이은 열쇠는 이 폰 저장소에만
+-->
+<style>
+:root{color-scheme:light;--sun:#d8402c;--hanji:#f3f6ee;--ink:#14231f;--soft:#47605a;--tale:'Yeon Sung',Pretendard,'Malgun Gothic',cursive}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--hanji);overscroll-behavior:none}
+body{color:var(--ink);font:16px/1.5 Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;min-height:48px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #2f8f7c;outline-offset:3px}
+button:disabled{opacity:.55}
+#app{position:relative;min-height:100vh;min-height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;text-align:center;overflow:hidden;
+  padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 18px)}
+h1{font:400 clamp(34px,10.5vw,46px)/1.12 var(--tale);margin:0}
+p{margin:8px 0 0;color:var(--soft);font-size:16px}
+.art{position:absolute;left:0;right:0;bottom:0;height:76%;overflow:hidden}
+.art:before{content:"";position:absolute;left:50%;top:8%;width:84vw;height:84vw;max-width:400px;max-height:400px;transform:translateX(-50%);border-radius:50%;background:#ffd75a}
+.art img{position:absolute;left:50%;top:2%;width:min(98vw,470px);transform:translateX(-50%)}
+.gap{flex:1}
+.go{position:relative;background:var(--sun);color:#fff;border-radius:22px;font:400 clamp(34px,10vw,42px)/1 var(--tale);padding:24px 16px;width:100%;box-shadow:0 7px 0 #9d2818}
+.go:active,.ax:active{transform:translateY(4px);box-shadow:none}
+.sub{background:none;color:var(--soft);font-weight:600;font-size:16px;margin-top:8px;width:100%}
+.tally{position:relative;background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);padding:12px 4px;font-size:14px;color:var(--soft);margin-top:18px}
+.tally b{display:block;font-size:26px;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}
+.foot{position:relative;display:flex;justify-content:center;gap:6px;margin-top:8px}
+.foot button{background:#ffffffd9;border-radius:99px;padding:0 18px;font-weight:600;font-size:14px;min-height:44px}
+.axs{flex:1;display:flex;flex-direction:column;gap:20px;margin:20px 0 14px;min-height:300px}
+.ax{position:relative;flex:1;border-radius:28px;display:flex;align-items:center;justify-content:center;font:400 clamp(40px,12.5vw,56px)/1 var(--tale);color:#14231f;overflow:hidden;width:100%}
+.ax img{position:absolute;width:58%;max-width:240px;top:4%}
+.ax.g{background:linear-gradient(160deg,#ffe48a,#f0b52e);box-shadow:0 7px 0 #a9770f}.ax.g img{left:-2%}.ax.g span{margin-left:50%}
+.ax.s{background:linear-gradient(160deg,#f7fafb,#bccad3);box-shadow:0 7px 0 #7e8f9a}.ax.s img{right:-2%}.ax.s span{margin-right:50%}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.big{font:400 clamp(96px,30vw,132px)/1 var(--tale);color:var(--sun);margin-top:26px}.big small{font-size:.42em;color:var(--ink);margin-left:6px}
+.give{background:#fff;color:var(--ink);border-radius:20px;padding:18px 20px;margin-top:20px;font-weight:700;font-size:22px;width:100%}
+.five{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.five i{width:34px;height:34px;border-radius:50%;background:#d5dfd6}.five i.on{background:var(--sun)}.five i:last-child{border-radius:9px}
+.wait{background:#17606b;color:#fff}.wait p{color:#cfe9e6}
+.drop{width:170px;height:170px;border-radius:50%;border:8px solid #fff;animation:drop 1.3s ease-out infinite;margin-bottom:30px}
+@keyframes drop{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.1);opacity:0}}
+.gr{background:var(--sun);color:#fff}.gr p{color:#ffe1da}.gr .five i{background:#b02c1b}.gr .five i.on{background:#ffd75a}.gr .go{background:#fff;color:var(--sun);box-shadow:0 7px 0 #9d2818}
+.code{width:100%;border:3px solid #cbd8cf;background:#fff;border-radius:20px;font:700 44px/1 Pretendard,sans-serif;letter-spacing:.22em;text-indent:.22em;text-align:center;padding:20px 4px;margin:22px 0 14px;color:var(--ink);-webkit-user-select:text;user-select:text}
+.how{background:#fff;border-radius:18px;padding:16px 18px;margin-top:22px;text-align:left;font-size:15px;color:var(--soft)}
+.how b{color:var(--ink)}
+#msg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,30px);background:#14231f;color:#fff;border-radius:16px;padding:14px 20px;font-weight:600;font-size:16px;width:max-content;max-width:88vw;opacity:0;pointer-events:none;transition:.25s;z-index:9;text-align:center}
+#msg.on{opacity:1;transform:translate(-50%,0)}
+@media(max-height:620px){#app{padding-top:16px}.axs{min-height:220px;gap:14px;margin:12px 0 10px}.drop{width:120px;height:120px}.big{font-size:88px;margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="msg" role="status"></div>
+
+<script>
+'use strict';
+const API = 'https://odbwpyiavenrwfsjsppk.supabase.co', KEY = 'sb_publishable_vfQOB-gVznQAHNHswDy_jg_-CK6ATiZ';   // 공개 키 (api/prices.js 와 같은 값)
+const T = { rise:900, ask:2900, again:1100, dive:1000, reveal:4000, missEnd:14000, grandEnd:18000, idle:118000 };   // 박자 — tv.js 와 같은 값
+const NAME = { gold:'금도끼', silver:'은도끼' }, SAVE = 'kh-game:v1';
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+let me = null;                       // { token, store, name }
+try{ me = JSON.parse(localStorage.getItem(SAVE)); }catch(e){}
+if(!me || !me.token) me = null;
+let today = { n:0, snack:0, gift:0 }, v = null, busy = false, timers = [], installer = null;
+
+/* ── 장부에 말 걸기 ── */
+async function rpc(fn, args){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+  try{
+    const r = await fetch(API + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, body:JSON.stringify(args), signal:c.signal, cache:'no-store' });
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }finally{ clearTimeout(t); }
+}
+/* 시세판에 「봐라」 신호만 보냄 (내용 없음 — 시세판이 장부를 다시 읽음 · 못 보내도 시세판이 스스로 알아챔) */
+function poke(){
+  if(!me) return;
+  fetch(API + '/realtime/v1/api/broadcast', { method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, keepalive:true,
+    body:JSON.stringify({ messages:[{ topic:'khgame-' + me.store, event:'look', payload:{} }] }) }).catch(() => {});
+}
+let msgT = 0;
+function msg(s, ms){ const e = $('#msg'); e.textContent = s; e.className = 'on'; clearTimeout(msgT); msgT = setTimeout(() => { e.className = ''; }, ms || 3200); }
+
+/* ── 소리 — 파일 없이 그 자리에서 냄 ── */
+let ac, sound = true; try{ sound = localStorage.getItem('kh-game:sound') !== 'off'; }catch(e){}
+function wake(){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state !== 'running') ac.resume(); }catch(e){} }
+const tone = (f, t, d, type = 'sine', vol = .16, to) => { if(!sound || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t;
+  o.type = type; o.frequency.setValueAtTime(f, n); if(to) o.frequency.exponentialRampToValueAtTime(to, n + d);
+  g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + .015); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d); };
+const S = {
+  gong(){ [98,147,233,311,466].forEach((f, i) => tone(f, 0, 2.6 - i * .4, 'sine', .2 - i * .03)); },
+  plop(){ tone(620, 0, .32, 'sine', .35, 110); tone(400, .14, .3, 'sine', .22, 90); },
+  drum(){ for(let i = 0, t = 0; i < 15; i++){ tone(190, t, .16, 'triangle', .4, 70); t += .26 - i * .0135; } },
+  win(n){ [392,440,523,587,659,784].slice(0, 3 + Math.min(n, 3)).forEach((f, i) => tone(f * (1 + (n - 1) * .06), i * .11, .5, 'triangle', .28)); },
+  miss(){ tone(330, 0, .4, 'triangle', .24, 290); tone(247, .32, .8, 'triangle', .24, 196); },
+  grand(){ S.gong(); [392,440,523,587,659,784,880,1047,880,1047].forEach((f, i) => tone(f, .15 + i * .13, .7, 'triangle', .28)); },
+};
+
+/* ── 게임하는 동안 화면 안 꺼지게 ── */
+let lock = null;
+async function awake(y){ try{ if(y && !lock && navigator.wakeLock){ lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if(!y && lock){ const l = lock; lock = null; await l.release(); } }catch(e){ lock = null; } }
+
+/* ── 그리기 ── */
+const on = (id, f) => { const e = $(id); if(e) e.onclick = f; };
+const five = n => `<div class="five">${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+function draw(cls, html){ app.className = cls; document.body.style.background = cls === 'wait' ? '#17606b' : cls === 'gr' ? '#d8402c' : ''; app.innerHTML = html; }
+const standalone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+function linkView(why){
+  awake(false);
+  draw('', `<h1>산신령 게임</h1><p>${esc(why || '이 폰을 매장 시세판과 이어 주세요')}</p>
+    <input class="code" id="code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="······" aria-label="6자리 번호">
+    <button class="go" id="bLink">잇기</button>
+    <div class="how"><b>6자리 번호는</b><br>장부 → 셋팅 → 「산신령 게임」 에서 매장을 고르고 「폰 잇는 번호」 를 누르면 나와요. (10분 안에 한 번)
+    ${!standalone() && isIOS ? '<br><br><b>아이폰은 먼저</b> 아래쪽 공유 단추 → 「홈 화면에 추가」 를 하고, 새로 생긴 아이콘으로 열어서 번호를 넣어 주세요.' : ''}</div><div class="gap"></div>`);
+  const i = $('#code');
+  i.oninput = () => { i.value = i.value.replace(/\D/g, ''); if(i.value.length === 6) link(); };
+  i.onkeydown = e => { if(e.key === 'Enter') link(); };
+  on('#bLink', link);
+}
+async function link(){
+  const c = $('#code').value; if(busy) return;
+  if(c.length !== 6){ msg('6자리 번호를 넣어 주세요'); return; }
+  busy = true; $('#bLink').disabled = true; wake();
+  const r = await rpc('game_claim', { p_code:c }); busy = false;
+  if(r && r.ok){ me = { token:r.token, store:r.store, name:r.store_name }; try{ localStorage.setItem(SAVE, JSON.stringify(me)); }catch(e){} poke(); msg(me.name + ' 시세판과 이었어요'); refresh(); return; }
+  const b = $('#bLink'); if(b) b.disabled = false; const i = $('#code'); if(i && r) i.value = '';
+  msg(!r ? '인터넷이 안 돼요. 다시 눌러 주세요' : r.reason === 'locked' ? '여러 번 틀려서 잠겼어요. 10분 뒤에 다시 해 주세요' : '번호가 맞지 않아요. 새 번호를 만들어 주세요');
+}
+function unlink(){ me = null; v = null; try{ localStorage.removeItem(SAVE); }catch(e){} linkView('이음이 끊겼어요. 새 번호를 넣어 주세요'); }
+
+const clear = () => { timers.forEach(clearTimeout); timers = []; };
+function homeView(){
+  clear(); awake(false); v = null;
+  draw('', `<div class="art"><img src="/game/ask.webp" alt=""></div><h1>금도끼 은도끼</h1><p>산신령 게임 · ${esc(me.name)}</p><div class="gap"></div>
+    <button class="go" id="bGo">게임하기</button>
+    <div class="tally"><span><b>${today.n}</b>오늘 손님</span><span><b>${today.snack}</b>다과</span><span><b>${today.gift}</b>특별선물</span></div>
+    <div class="foot"><button id="bSnd">${sound ? '소리 켜짐' : '소리 꺼짐'}</button>${installer ? '<button id="bApp">앱으로 설치</button>' : ''}</div>`);
+  on('#bGo', () => act('start'));
+  on('#bSnd', () => { sound = !sound; try{ localStorage.setItem('kh-game:sound', sound ? 'on' : 'off'); }catch(e){} wake(); homeView(); });
+  on('#bApp', async () => { const p = installer; installer = null; if(p){ p.prompt(); try{ await p.userChoice; }catch(e){} } homeView(); });
+}
+const waitView = (h, s) => draw('wait', `<div class="mid"><div class="drop"></div><h1>${h}</h1>${s ? `<p>${s}</p>` : ''}</div>`);
+function askView(){
+  draw('', `<h1>손님이 뭐라고<br>외쳤나요?</h1>${five(v.wins)}<div class="axs">
+    <button class="ax g" id="bG"><img src="/game/gold.webp" alt=""><span>금도끼</span></button>
+    <button class="ax s" id="bS"><img src="/game/silver.webp" alt=""><span>은도끼</span></button></div>
+    <button class="sub" id="bStop">그만하고 시세로 돌아가기</button>`);
+  on('#bG', () => act('pick', 'gold')); on('#bS', () => act('pick', 'silver')); on('#bStop', () => act('stop'));
+}
+function wonView(){
+  draw('', `<div class="mid"><h1>맞혔어요!</h1>${five(v.wins)}<div class="big">${v.wins}<small>개</small></div><p>지금까지 모은 다과</p></div>
+    <button class="go" id="bMore">한 번 더</button><button class="sub" id="bStop">여기서 끝내기 · 다과 ${v.wins}개 드리기</button>`);
+  on('#bMore', () => act('more')); on('#bStop', () => act('stop'));
+}
+function endView(left){
+  const g = v.ph === 'grand';
+  draw(g ? 'gr' : '', `<div class="mid"><h1>${g ? '5번 연속!' : '아쉬워요'}</h1>${g ? five(5) : `<p>${NAME[v.got]}가 나왔어요</p>`}
+    <div class="give">${g ? '특별선물 1개<br>다과 5개를 드리세요' : v.wins ? `다과 ${v.wins}개를 드리세요` : '이번에는 선물이 없어요'}</div></div>
+    <button class="go" id="bHome">시세로 돌아가기</button><p><span id="cd"></span>초 뒤에 저절로 돌아가요</p>`);
+  on('#bHome', () => act('stop'));
+  const end = Date.now() + left, tick = () => { const s = Math.ceil((end - Date.now()) / 1000), e = $('#cd'); if(s <= 0){ refresh(); return; } if(e) e.textContent = s; timers.push(setTimeout(tick, 250)); };
+  tick();
+}
+
+/* 장부가 준 「지금 판」 을 TV 와 같은 박자로 */
+function show(nv){
+  clear(); v = nv; const passed = Math.max(0, v.now - v.at);
+  const end = v.ph === 'grand' ? T.grandEnd : v.ph === 'miss' ? T.missEnd : T.idle;
+  if(v.ph === 'home' || passed >= end - 300){ homeView(); return; }
+  awake(true);
+  const at = (ms, f, snd) => { if(ms <= passed){ f(); } else timers.push(setTimeout(() => { f(); if(snd) snd(); }, ms - passed)); };
+  if(v.ph === 'ask'){
+    waitView(v.first ? '산신령이<br>올라오고 있어요' : '한 번 더!', v.first ? '' : '산신령이 다시 물어봐요');
+    if(v.first) at(T.rise, () => {}, S.gong);
+    at(v.first ? T.ask : T.again, askView);
+    at(T.idle, refresh);
+    return;
+  }
+  waitView(NAME[v.pick] + ' 골랐어요', '산신령이 연못에 들어가요');
+  at(T.dive, () => {}, S.plop); at(T.dive + 500, () => {}, S.drum);
+  at(T.reveal, () => { if(v.ph === 'won') wonView(); else endView(end - Math.max(T.reveal, passed)); }, () => v.ph === 'won' ? S.win(v.wins) : S[v.ph]());
+  if(v.ph === 'won') at(T.idle, refresh);
+}
+
+/* 누르기 — 대답이 없으면 단추를 그대로 두고 다시 누르게 (장부가 이미 받았으면 그 판을 돌려줘서 이어짐) */
+async function act(what, pick){
+  if(busy || !me) return; busy = true; wake();
+  document.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const r = await rpc('game_act', { p_token:me.token, p_act:what, p_pick:pick || null, p_rev:v ? v.rev : null }); busy = false;
+  document.querySelectorAll('button').forEach(b => { b.disabled = false; });
+  if(!r){ msg('인터넷이 안 돼요. 다시 눌러 주세요'); return; }
+  if(r.reason === 'phone'){ unlink(); return; }
+  if(!r.view){ refresh(); return; }
+  poke(); if(what === 'stop' && r.ok && v && v.ph === 'won') msg('다과 ' + v.wins + '개를 드리세요', 8000);
+  today = r.today || today; show(r.view);
+}
+async function refresh(){
+  if(!me){ linkView(); return; }
+  clear(); const r = await rpc('game_home', { p_token:me.token });
+  if(!r){ if(!v) homeView(); else { v = null; homeView(); } msg('인터넷이 안 돼요'); return; }
+  if(!r.ok){ unlink(); return; }
+  if(r.store_name !== me.name || r.store !== me.store){ me.name = r.store_name; me.store = r.store; try{ localStorage.setItem(SAVE, JSON.stringify(me)); }catch(e){} }
+  today = r.today; show(r.view);
+}
+
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if(me && !v) homeView(); });
+addEventListener('pointerdown', wake);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && me && !busy) refresh(); });
+for(const f of ['gold', 'silver']){ const i = new Image(); i.src = '/game/' + f + '.webp'; }
+if(me) homeView(); refresh();
+</script>
+</body>
+</html>
