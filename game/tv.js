@@ -197,7 +197,7 @@ function show(v, passed){
   cls('up'); tag(v.pick); path(hit ? n - 1 : n, true); say(NAME[v.pick] + '라 하였느냐');
   at(T.dive, function(){ cls('deep'); say('어디 보자…'); });
   at(T.reveal, function(){
-    if(v.ph === 'grand'){ cls('up grand'); say('둘 다 가져가거라!', '5번 연속! 다과 5개' + (GIFT ? ' + 특별선물' : ' 받아 가거라')); path(5); }
+    if(v.ph === 'grand'){ cls('up grand'); say(GIFT ? '둘 다 가져가거라!' : '참으로 장하구나!', '5번 연속! 다과 5개' + (GIFT ? ' + 특별선물' : ' 받아 가거라')); path(5); }
     else if(v.ph === 'won'){ cls('up hit' + g); say('옳거니, ' + NAME[v.got] + '로다!', '다과 ' + n + '개! 한 번 더 하겠느냐?'); path(n, true); }
     else{ cls('up' + g); say('허허, ' + NAME[v.got] + '였느니라', n ? '다과 ' + n + '개 받아 가거라' : '다음에 또 놀러 오거라'); path(n); }
   });
