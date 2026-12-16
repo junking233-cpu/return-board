@@ -79,8 +79,12 @@ const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 let me = null;                       // { token, store, name }
-try{ me = JSON.parse(localStorage.getItem(SAVE)); }catch(e){}
-if(!me || !me.token) me = null;
+/* 장부 「고객용 진열장」 의 「게임하기」 안에서 열렸나 — 열쇠는 장부가 주소 # 뒤로 줌 (서버로 안 감 · 여기 저장 안 함) · 열리자마자 시작 · 끝나면 장부에 알려 닫힘 */
+const hash = new URLSearchParams(location.hash.slice(1)), embed = window.parent !== window && /^khg_/.test(hash.get('k') || '');
+const tell = s => { if(embed) window.parent.postMessage({ khGame:s }, '*'); };
+if(embed) me = { token:hash.get('k'), store:hash.get('s') || '', name:hash.get('n') || '' };
+else{ try{ me = JSON.parse(localStorage.getItem(SAVE)); }catch(e){} if(!me || !me.token) me = null; }
+let auto = embed, give = 0;          // auto 열리자마자 한 번만 시작 · give 끝내기로 드릴 다과
 let today = { n:0, snack:0, gift:0 }, v = null, busy = false, timers = [], installer = null;
 
 /* ── 장부에 말 걸기 ── */
@@ -147,10 +151,23 @@ async function link(){
   const b = $('#bLink'); if(b) b.disabled = false; const i = $('#code'); if(i && r) i.value = '';
   msg(!r ? '인터넷이 안 돼요. 다시 눌러 주세요' : r.reason === 'locked' ? '여러 번 틀려서 잠겼어요. 10분 뒤에 다시 해 주세요' : '번호가 맞지 않아요. 새 번호를 만들어 주세요');
 }
-function unlink(){ me = null; v = null; try{ localStorage.removeItem(SAVE); }catch(e){} linkView('이음이 끊겼어요. 새 번호를 넣어 주세요'); }
+function unlink(){ if(embed){ tell('off'); return; } me = null; v = null; try{ localStorage.removeItem(SAVE); }catch(e){} linkView('이음이 끊겼어요. 새 번호를 넣어 주세요'); }
 
 const clear = () => { timers.forEach(clearTimeout); timers = []; };
+/* 진열장 안에서는 첫 화면이 없다 — 드릴 다과가 있으면 보여 주고, 없으면 바로 닫힘 */
+function byeView(){
+  clear(); awake(false); v = null;
+  if(!give){ tell('bye'); return; }
+  draw('', `<div class="mid"><h1>여기까지!</h1><div class="give">다과 ${give}개를 드리세요</div></div><button class="go" id="bBye">닫기</button>`);
+  on('#bBye', () => tell('bye')); timers.push(setTimeout(() => tell('bye'), 15000));
+}
+function failView(){
+  clear(); v = null;
+  draw('', '<div class="mid"><h1>인터넷이<br>안 돼요</h1></div><button class="go" id="bAgain">다시</button><button class="sub" id="bBye">닫기</button>');
+  on('#bAgain', () => { waitView('잠깐만요', ''); refresh(); }); on('#bBye', () => tell('bye'));
+}
 function homeView(){
+  if(embed){ if(auto){ auto = false; waitView('산신령이<br>올라오고 있어요', ''); act('start'); } else byeView(); return; }
   clear(); awake(false); v = null;
   draw('', `<div class="art"><img src="/game/ask.webp" alt=""></div><h1>금도끼 은도끼</h1><p>산신령 게임 · ${esc(me.name)}</p><div class="gap"></div>
     <button class="go" id="bGo">게임하기</button>
@@ -209,18 +226,19 @@ async function act(what, pick){
   document.querySelectorAll('button').forEach(b => { b.disabled = true; });
   const r = await rpc('game_act', { p_token:me.token, p_act:what, p_pick:pick || null, p_rev:v ? v.rev : null }); busy = false;
   document.querySelectorAll('button').forEach(b => { b.disabled = false; });
+  if(!r && embed && (what === 'start' || what === 'stop')){ if(what === 'start'){ auto = true; failView(); } else tell('bye'); return; }   // 못 멈춰도 시세판은 2분 뒤 저절로 시세로
   if(!r){ msg('인터넷이 안 돼요. 다시 눌러 주세요'); return; }
   if(r.reason === 'phone'){ unlink(); return; }
   if(!r.view){ refresh(); return; }
-  poke(); if(what === 'stop' && r.ok && v && v.ph === 'won') msg('다과 ' + v.wins + '개를 드리세요', 8000);
+  poke(); if(what === 'stop' && r.ok && v && v.ph === 'won'){ if(embed) give = v.wins; else msg('다과 ' + v.wins + '개를 드리세요', 8000); }
   today = r.today || today; show(r.view);
 }
 async function refresh(){
   if(!me){ linkView(); return; }
   clear(); const r = await rpc('game_home', { p_token:me.token });
-  if(!r){ if(!v) homeView(); else { v = null; homeView(); } msg('인터넷이 안 돼요'); return; }
+  if(!r){ if(embed){ failView(); return; } if(!v) homeView(); else { v = null; homeView(); } msg('인터넷이 안 돼요'); return; }
   if(!r.ok){ unlink(); return; }
-  if(r.store_name !== me.name || r.store !== me.store){ me.name = r.store_name; me.store = r.store; try{ localStorage.setItem(SAVE, JSON.stringify(me)); }catch(e){} }
+  if(r.store_name !== me.name || r.store !== me.store){ me.name = r.store_name; me.store = r.store; if(!embed) try{ localStorage.setItem(SAVE, JSON.stringify(me)); }catch(e){} }
   today = r.today; show(r.view);
 }
 
@@ -228,7 +246,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 addEventListener('pointerdown', wake);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && me && !busy) refresh(); });
 for(const f of ['gold', 'silver']){ const i = new Image(); i.src = '/game/' + f + '.webp'; }
-if(me) homeView(); refresh();
+if(embed){ tell('hi'); waitView('산신령이<br>올라오고 있어요', ''); } else if(me) homeView();
+refresh();
 </script>
 </body>
 </html>
