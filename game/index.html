@@ -52,7 +52,7 @@ p{margin:8px 0 0;color:var(--soft);font-size:16px}
 .big{font:400 clamp(96px,30vw,132px)/1 var(--tale);color:var(--sun);margin-top:26px}.big small{font-size:.42em;color:var(--ink);margin-left:6px}
 .give{background:#fff;color:var(--ink);border-radius:20px;padding:18px 20px;margin-top:20px;font-weight:700;font-size:22px;width:100%}
 .five{display:flex;gap:10px;justify-content:center;margin-top:16px}
-.five i{width:34px;height:34px;border-radius:50%;background:#d5dfd6}.five i.on{background:var(--sun)}.five i:last-child{border-radius:9px}
+.five i{width:34px;height:34px;border-radius:50%;background:#d5dfd6}.five i.on{background:var(--sun)}.five.gf i:last-child{border-radius:9px}
 .wait{background:#17606b;color:#fff}.wait p{color:#cfe9e6}
 .drop{width:170px;height:170px;border-radius:50%;border:8px solid #fff;animation:drop 1.3s ease-out infinite;margin-bottom:30px}
 @keyframes drop{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.1);opacity:0}}
@@ -85,6 +85,7 @@ const tell = s => { if(embed) window.parent.postMessage({ khGame:s }, '*'); };
 if(embed) me = { token:hash.get('k'), store:hash.get('s') || '', name:hash.get('n') || '' };
 else{ try{ me = JSON.parse(localStorage.getItem(SAVE)); }catch(e){} if(!me || !me.token) me = null; }
 let auto = embed, give = 0;          // auto 열리자마자 한 번만 시작 · give 끝내기로 드릴 다과
+const GIFT = false;   // 특별선물 — 지금은 뺌 · true 로 바꾸면 다시 나온다 (tv.js 의 GIFT 도 같이)
 let today = { n:0, snack:0, gift:0 }, v = null, busy = false, timers = [], installer = null;
 
 /* ── 장부에 말 걸기 ── */
@@ -125,7 +126,7 @@ async function awake(y){ try{ if(y && !lock && navigator.wakeLock){ lock = await
 
 /* ── 그리기 ── */
 const on = (id, f) => { const e = $(id); if(e) e.onclick = f; };
-const five = n => `<div class="five">${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const five = n => `<div class="five${GIFT ? ' gf' : ''}">${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 function draw(cls, html){ app.className = cls; document.body.style.background = cls === 'wait' ? '#17606b' : cls === 'gr' ? '#d8402c' : ''; app.innerHTML = html; tell('hi'); }
 const standalone = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -171,7 +172,7 @@ function homeView(){
   clear(); awake(false); v = null;
   draw('', `<div class="art"><img src="/game/ask.webp" alt=""></div><h1>금도끼 은도끼</h1><p>산신령 게임 · ${esc(me.name)}</p><div class="gap"></div>
     <button class="go" id="bGo">게임하기</button>
-    <div class="tally"><span><b>${today.n}</b>오늘 손님</span><span><b>${today.snack}</b>다과</span><span><b>${today.gift}</b>특별선물</span></div>
+    <div class="tally"><span><b>${today.n}</b>오늘 손님</span><span><b>${today.snack}</b>다과</span>${GIFT ? `<span><b>${today.gift}</b>특별선물</span>` : ''}</div>
     <div class="foot"><button id="bSnd">${sound ? '소리 켜짐' : '소리 꺼짐'}</button>${installer ? '<button id="bApp">앱으로 설치</button>' : ''}</div>`);
   on('#bGo', () => act('start'));
   on('#bSnd', () => { sound = !sound; try{ localStorage.setItem('kh-game:sound', sound ? 'on' : 'off'); }catch(e){} wake(); homeView(); });
@@ -193,7 +194,7 @@ function wonView(){
 function endView(left){
   const g = v.ph === 'grand';
   draw(g ? 'gr' : '', `<div class="mid"><h1>${g ? '5번 연속!' : '아쉬워요'}</h1>${g ? five(5) : `<p>${NAME[v.got]}가 나왔어요</p>`}
-    <div class="give">${g ? '특별선물 1개<br>다과 5개를 드리세요' : v.wins ? `다과 ${v.wins}개를 드리세요` : '이번에는 선물이 없어요'}</div></div>
+    <div class="give">${g ? (GIFT ? '특별선물 1개<br>' : '') + '다과 5개를 드리세요' : v.wins ? `다과 ${v.wins}개를 드리세요` : '이번에는 선물이 없어요'}</div></div>
     <button class="go" id="bHome">시세로 돌아가기</button><p><span id="cd"></span>초 뒤에 저절로 돌아가요</p>`);
   on('#bHome', () => act('stop'));
   const end = Date.now() + left, tick = () => { const s = Math.ceil((end - Date.now()) / 1000), e = $('#cd'); if(s <= 0){ refresh(); return; } if(e) e.textContent = s; timers.push(setTimeout(tick, 250)); };

@@ -22,6 +22,7 @@ var W0 = 886, H0 = 1034;          // 연못 그림 기준 크기 (1920×1080 시
 var IDLE_LIVE = 6000, IDLE_POLL = 2500, IDLE_OFF = 60000, IN_GAME = 1000;   // 읽는 간격
 
 /* ── 박자 (ms · 판이 시작된 서버 시각부터) — 폰(/game/index.html 의 T)과 같은 값 ── */
+var GIFT = false;   // 특별선물 — 지금은 뺌 · true 로 바꾸면 다시 나온다 (index.html 의 GIFT 도 같이)
 var T = { rise:900, ask:2900, again:1100, dive:1000, reveal:4000, missEnd:14000, grandEnd:18000, idle:118000 };
 
 var NAME = { gold:'금도끼', silver:'은도끼' };
@@ -162,7 +163,7 @@ function say(a, b){
 }
 function path(n, next){
   var i, h = '';
-  for(i = 1; i <= 5; i++) h += '<div class="' + (i <= n ? 'on' : (next && i === n + 1 ? 'now' : '')) + '"><svg viewBox="0 0 104 88">' + LOTUS + '</svg>' + (i < 5 ? '다과 ' + i : '특별선물') + '</div>';
+  for(i = 1; i <= 5; i++) h += '<div class="' + (i <= n ? 'on' : (next && i === n + 1 ? 'now' : '')) + '"><svg viewBox="0 0 104 88">' + LOTUS + '</svg>' + (i < 5 || !GIFT ? '다과 ' + i : '특별선물') + '</div>';
   q.path.innerHTML = h;
 }
 function tag(p){ q.tag.className = 'tag' + (p ? ' on ' + p : ''); if(p) q.tag.textContent = '손님 선택 ' + NAME[p]; }
@@ -196,7 +197,7 @@ function show(v, passed){
   cls('up'); tag(v.pick); path(hit ? n - 1 : n, true); say(NAME[v.pick] + '라 하였느냐');
   at(T.dive, function(){ cls('deep'); say('어디 보자…'); });
   at(T.reveal, function(){
-    if(v.ph === 'grand'){ cls('up grand'); say('둘 다 가져가거라!', '5번 연속! 다과 5개 + 특별선물'); path(5); }
+    if(v.ph === 'grand'){ cls('up grand'); say('둘 다 가져가거라!', '5번 연속! 다과 5개' + (GIFT ? ' + 특별선물' : ' 받아 가거라')); path(5); }
     else if(v.ph === 'won'){ cls('up hit' + g); say('옳거니, ' + NAME[v.got] + '로다!', '다과 ' + n + '개! 한 번 더 하겠느냐?'); path(n, true); }
     else{ cls('up' + g); say('허허, ' + NAME[v.got] + '였느니라', n ? '다과 ' + n + '개 받아 가거라' : '다음에 또 놀러 오거라'); path(n); }
   });
