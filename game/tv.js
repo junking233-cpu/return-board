@@ -7,6 +7,8 @@
        판 번호 rev 가 바뀌면 새 장면 · 장면 시각은 서버 시각(at · now)으로 맞춤 → 폰과 같은 박자.
        소식 받는 길 둘: ① 실시간 신호(폰이 누르면 「봐라」) ② 주기적으로 읽기 (신호가 막혀도 됨)
    · 오래된 TV 브라우저(Chrome 63 급)에서도 돌게 — ?. · ?? · inset · conic-gradient · blend · filter 안 씀
+   · 가볍게 (2026-12-17 TV 에서 버벅임) — 게임하는 동안 시세판 칸의 흐림(backdrop-filter)을 끔 · 그림 바꾸기는 물속에서 미리 ·
+     빛살은 안 돌림 · 물방울 · 금박은 적게 · 움직임은 옮기기(translate)만
    · 공개 저장소라 비밀 값은 적지 않음 (아래 키는 api/prices.js 에 이미 있는 읽기용 공개 키)
    ============================================================ */
 (function(){
@@ -23,13 +25,14 @@ var IDLE_LIVE = 6000, IDLE_POLL = 2500, IDLE_OFF = 60000, IN_GAME = 1000;   // �
 
 /* ── 박자 (ms · 판이 시작된 서버 시각부터) — 폰(/game/index.html 의 T)과 같은 값 ── */
 var GIFT = false;   // 특별선물 — 지금은 뺌 · true 로 바꾸면 다시 나온다 (index.html 의 GIFT 도 같이)
-var T = { rise:900, ask:2900, again:1100, dive:1000, reveal:4000, missEnd:14000, grandEnd:18000, idle:118000 };
+var T = { rise:900, ask:2900, again:1100, dive:1000, sunk:2500, reveal:4000, missEnd:14000, grandEnd:18000, idle:118000 };
 
 var NAME = { gold:'금도끼', silver:'은도끼' };
 
 /* ── 모양 ── */
 var CSS = [
 '#right{position:relative}',
+'#board.kglite .panel{-webkit-backdrop-filter:none;backdrop-filter:none}',
 '#right.kgcover>#compWrap,#right.kgcover>#chartPanel{visibility:hidden}',
 '#kg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:6;overflow:hidden;border-radius:.35vw;visibility:hidden;pointer-events:none;transition:visibility 0s linear 1.1s}',
 '#kg.play{visibility:visible;transition-delay:0s}',
@@ -41,32 +44,30 @@ var CSS = [
 '#kg img{position:absolute;display:block}',
 '#kg .bg{left:0;top:0;width:886px;height:1108px}',
 '#kg .front{left:0;top:800px;width:886px;height:308px}',
-'#kg .shadeT{position:absolute;left:0;right:0;top:0;height:260px;background:linear-gradient(rgba(3,32,43,.8),rgba(3,32,43,0))}',
+'#kg .shadeT{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(rgba(3,32,43,.8),rgba(3,32,43,0))}',
 '#kg .shadeB{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(rgba(2,34,44,0),rgba(2,34,44,.9) 62%)}',
-'#kg .rays{position:absolute;left:-257px;top:-170px;width:1400px;height:1400px;opacity:0;transition:opacity .5s;will-change:transform,opacity}',
-'#kg.hit .rays,#kg.grand .rays{opacity:.6;animation:kgspin 34s linear infinite}',
-'@keyframes kgspin{to{transform:rotate(360deg)}}',
+'#kg .rays{position:absolute;left:-257px;top:-170px;width:1400px;height:1400px;opacity:0;transition:opacity .5s;will-change:opacity}',
+'#kg.hit .rays,#kg.grand .rays{opacity:.6}',
 '#kg .size{position:absolute;left:93px;top:212px;width:700px;height:875px;transform-origin:350px 600px}',
 '#kg .sage{position:absolute;left:0;top:0;width:700px;height:875px;transform:translateY(690px);transition:transform 1.15s cubic-bezier(.3,.1,.25,1);will-change:transform}',
 '#kg.up .sage{transform:none;transition-timing-function:cubic-bezier(.2,1.25,.4,1)}',
 '#kg .bob{position:absolute;left:0;top:0;width:700px;height:875px;transform-origin:50% 75%}',
 '#kg.up .bob{animation:kgbob 4.4s ease-in-out infinite}',
-'@keyframes kgbob{50%{transform:translateY(10px) rotate(.8deg)}}',
-'#kg .sage img{left:0;top:0;width:700px;height:875px;opacity:0;transition:opacity .3s}',
-'#kg .pA{opacity:1!important}',
-'#kg.gotG .pA,#kg.gotS .pA,#kg.grand .pA{opacity:0!important}',
-'#kg.gotG .pG,#kg.gotS .pS,#kg.grand .pB{opacity:1!important}',
+'@keyframes kgbob{50%{transform:translateY(12px)}}',
+'#kg .sage img{left:0;top:0;width:700px;height:875px;visibility:hidden}',
+'#kg.play .pA{visibility:visible}',
+'#kg.wG .pA,#kg.wS .pA,#kg.wB .pA{visibility:hidden}',
+'#kg.wG .pG,#kg.wS .pS,#kg.wB .pB{visibility:visible}',
 '#kg.hit .bob,#kg.grand .bob{animation:kghop .62s cubic-bezier(.3,0,.3,1) 1.05s 3,kgbob 4.4s ease-in-out 3s infinite}',
-'@keyframes kghop{45%{transform:translateY(-34px) scale(1.03)}}',
+'@keyframes kghop{45%{transform:translateY(-34px)}}',
 '#kg .ring,#kg .rip,#kg .glint{position:absolute;border-radius:50%;opacity:0;will-change:transform,opacity}',
 '#kg .ring{left:133px;top:774px;width:620px;height:76px;border:4px solid #e6fbff}',
 '#kg .rip{left:143px;top:766px;width:600px;height:92px;border:6px solid #fff}',
 '#kg .glint{left:193px;top:760px;width:500px;height:124px}',
 '#kg .glint.a{background:radial-gradient(closest-side,#fff2b8,rgba(255,207,63,.85) 40%,rgba(255,207,63,0))}',
 '#kg .glint.b{background:radial-gradient(closest-side,#fff,rgba(213,236,248,.8) 40%,rgba(213,236,248,0))}',
-'#kg.play .ring{animation:kgring 3.2s ease-out infinite}#kg.play .ring+.ring{animation-delay:1.6s}',
+'#kg.up .ring{animation:kgring 2.6s ease-out 2}#kg.up .ring+.ring{animation-delay:1.3s}',
 '@keyframes kgring{0%{transform:scale(.62);opacity:0}25%{opacity:.55}100%{transform:scale(1.2);opacity:0}}',
-'#kg.deep .ring{animation:none!important}',
 '#kg.deep .rip{animation:kgrip 1.5s ease-out infinite}#kg.deep .rip+.rip{animation-delay:.5s}#kg.deep .rip+.rip+.rip{animation-delay:1s}',
 '@keyframes kgrip{0%{transform:scale(.15);opacity:.9}100%{transform:scale(1.25);opacity:0}}',
 '#kg.deep .glint{animation:kggl .84s steps(1) infinite}#kg.deep .glint.b{animation-delay:.42s}',
@@ -86,8 +87,7 @@ var CSS = [
 '#kg .path div:last-child svg{width:132px;height:112px}',
 '#kg .pt{fill:#0f5664;stroke:#86c3c8;stroke-width:2.5}#kg .core{fill:#0b4350}',
 '#kg .on .pt{fill:url(#kgLot);stroke:#ffe3ea}#kg .on .core{fill:#ffd75a}',
-'#kg .path .on{color:#fff}#kg .path .now svg{animation:kgnod 1.2s ease-in-out infinite}',
-'@keyframes kgnod{50%{transform:translateY(-8px)}}',
+'#kg .path .on{color:#fff}#kg .path .now{color:#ffe9a8}#kg .path .now .pt{fill:#1b7a86;stroke:#ffe9a8;stroke-width:4}',
 '#kg .leaf{position:absolute;left:0;top:0;width:886px;height:1034px;overflow:hidden;display:none}#kg.grand .leaf{display:block}',
 '#kg .leaf i{position:absolute;top:-40px;width:26px;height:26px;border-radius:3px}',
 '#kg.grand .leaf i{animation:kgfall 3.4s linear infinite}',
@@ -99,7 +99,7 @@ var LOTUS = '<path class="pt" d="M52 84C20 84 2 66 2 44C20 44 34 52 44 66C32 46 
 function rays(){   // 빛살 — 가운데서 퍼지는 쐐기 16개
   var p = '', i, a, b, r = 700;
   for(i = 0; i < 16; i++){
-    a = i * Math.PI / 8; b = a + Math.PI / 15;
+    a = i * Math.PI / 8 - Math.PI / 30; b = a + Math.PI / 15;
     p += 'M700 700L' + (700 + r * Math.cos(a)).toFixed(1) + ' ' + (700 + r * Math.sin(a)).toFixed(1) + 'L' + (700 + r * Math.cos(b)).toFixed(1) + ' ' + (700 + r * Math.sin(b)).toFixed(1) + 'Z';
   }
   return '<svg class="rays" viewBox="0 0 1400 1400" aria-hidden="true"><defs><radialGradient id="kgRay" gradientUnits="userSpaceOnUse" cx="700" cy="700" r="700"><stop offset=".1" stop-color="#ffe9a0"/><stop offset=".9" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs><path fill="url(#kgRay)" d="' + p + '"/></svg>';
@@ -112,13 +112,13 @@ function build(){
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   el = document.createElement('div'); el.id = 'kg'; el.setAttribute('aria-live', 'polite');
   el.innerHTML = '<div class="pond"><div class="stage">'
-    + '<img class="bg" data-src="bg.webp" alt="">' + rays()
+    + '<img class="bg" data-src="bg.webp" alt=""><div class="shadeT"></div>' + rays()
     + '<div class="size"><div class="sage"><div class="bob"><img class="pA" data-src="ask.webp" alt=""><img class="pG" data-src="gold.webp" alt=""><img class="pS" data-src="silver.webp" alt=""><img class="pB" data-src="both.webp" alt=""></div></div></div>'
-    + '<img class="front" data-src="water.webp" alt="">'
+    + '<img class="front" data-src="water.webp" alt=""><div class="shadeB"></div>'
     + many(2, function(){ return '<div class="ring"></div>'; }) + '<div>' + many(3, function(){ return '<div class="rip"></div>'; }) + '</div><div class="glint a"></div><div class="glint b"></div>'
-    + '<div class="drops">' + many(26, function(i){ var s = i % 2 ? 1 : -1, a = (i * 53) % 100 / 100; return '<i style="--x:' + Math.round(s * (120 + a * 290)) + ';--y:' + Math.round(120 + ((i * 37) % 100) * 2.1) + ';--d:' + (.12 + (i % 5) * .05).toFixed(2) + '"></i>'; }) + '</div>'
-    + '</div><div class="shadeT"></div><div class="shadeB"></div>'
-    + '<div class="hud"><div class="leaf">' + many(30, function(i){ return '<i style="left:' + (i * 137) % 870 + 'px;background:' + (i % 3 ? '#ffd75a' : '#f4f8fa') + ';animation-delay:' + (-(i * .31 % 3.4)).toFixed(2) + 's"></i>'; }) + '</div>'
+    + '<div class="drops">' + many(14, function(i){ var s = i % 2 ? 1 : -1, a = (i * 53) % 100 / 100; return '<i style="--x:' + Math.round(s * (120 + a * 290)) + ';--y:' + Math.round(120 + ((i * 37) % 100) * 2.1) + ';--d:' + (.12 + (i % 5) * .05).toFixed(2) + '"></i>'; }) + '</div>'
+    + '</div>'
+    + '<div class="hud"><div class="leaf">' + many(14, function(i){ return '<i style="left:' + (i * 137) % 870 + 'px;background:' + (i % 3 ? '#ffd75a' : '#f4f8fa') + ';animation-delay:' + (-(i * .61 % 3.4)).toFixed(2) + 's"></i>'; }) + '</div>'
     + '<div class="say"></div><div class="tag"></div><div class="path"></div></div>'
     + '<div class="frame"></div></div>'
     + '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kgLot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7d9c"/><stop offset="1" stop-color="#ffd3dd"/></linearGradient></defs></svg>';
@@ -155,6 +155,7 @@ function fit(){
 /* ── 장면 ── */
 var timers = [], cur = null;      // cur = 지금 그리는 판의 이름 (rev + ph)
 function clear(){ timers.forEach(clearTimeout); timers = []; }
+function lite(y){ var b = document.getElementById('board'); if(b) b.classList[y ? 'add' : 'remove']('kglite'); }
 function cover(y){ right.className = y ? 'kgcover' : ''; }
 function cls(c){ el.className = 'play' + (c ? ' ' + c : ''); }
 function say(a, b){
@@ -169,13 +170,13 @@ function path(n, next){
 function tag(p){ q.tag.className = 'tag' + (p ? ' on ' + p : ''); if(p) q.tag.textContent = '손님 선택 ' + NAME[p]; }
 function home(){
   clear(); cover(false); window.KH_GAME_ON = false;
-  if(el){ el.className = el.className.replace(/(^|\s)play(?=\s|$)/, ''); timers.push(setTimeout(function(){ el.className = ''; tag(''); }, 1200)); }
+  if(el){ el.className = el.className.replace(/(^|\s)play(?=\s|$)/, ''); timers.push(setTimeout(function(){ el.className = ''; tag(''); lite(false); }, 1200)); }
 }
 function show(v, passed){
   clear();
   var end = v.ph === 'grand' ? T.grandEnd : v.ph === 'miss' ? T.missEnd : T.idle;
   if(v.ph === 'home' || passed >= end - 300){ if(window.KH_GAME_ON) home(); return; }      // 벌써 끝난 판(방금 켠 TV) — 아무것도 안 보임
-  preload(); fit(); window.KH_GAME_ON = true;
+  preload(); fit(); lite(true); window.KH_GAME_ON = true;
   // 이미 지난 박자는 바로 하고, 남은 박자는 그 시각에
   function at(ms, f){ if(ms <= passed) f(); else timers.push(setTimeout(f, ms - passed)); }
   timers.push(setTimeout(function(){ cover(true); }, 1500));
@@ -193,13 +194,14 @@ function show(v, passed){
     at(end, home);
     return;
   }
-  var hit = v.got === v.pick, g = v.got === 'gold' ? ' gotG' : ' gotS';
+  var hit = v.got === v.pick, g = v.got === 'gold' ? ' gotG' : ' gotS', w = v.ph === 'grand' ? ' wB' : v.got === 'gold' ? ' wG' : ' wS';
   cls('up'); tag(v.pick); path(hit ? n - 1 : n, true); say(NAME[v.pick] + '라 하였느냐');
   at(T.dive, function(){ cls('deep'); say('어디 보자…'); });
+  at(T.sunk, function(){ cls('deep' + w); });      // 물속에 다 들어간 뒤 — 들고 나올 그림으로 (물에 가려 안 보임)
   at(T.reveal, function(){
-    if(v.ph === 'grand'){ cls('up grand'); say(GIFT ? '둘 다 가져가거라!' : '참으로 장하구나!', '5번 연속! 다과 5개' + (GIFT ? ' + 특별선물' : ' 받아 가거라')); path(5); }
-    else if(v.ph === 'won'){ cls('up hit' + g); say('옳거니, ' + NAME[v.got] + '로다!', '다과 ' + n + '개! 한 번 더 하겠느냐?'); path(n, true); }
-    else{ cls('up' + g); say('허허, ' + NAME[v.got] + '였느니라', n ? '다과 ' + n + '개 받아 가거라' : '다음에 또 놀러 오거라'); path(n); }
+    if(v.ph === 'grand'){ cls('up grand' + w); say(GIFT ? '둘 다 가져가거라!' : '참으로 장하구나!', '5번 연속! 다과 5개' + (GIFT ? ' + 특별선물' : ' 받아 가거라')); path(5); }
+    else if(v.ph === 'won'){ cls('up hit' + g + w); say('옳거니, ' + NAME[v.got] + '로다!', '다과 ' + n + '개! 한 번 더 하겠느냐?'); path(n, true); }
+    else{ cls('up' + g + w); say('허허, ' + NAME[v.got] + '였느니라', n ? '다과 ' + n + '개 받아 가거라' : '다음에 또 놀러 오거라'); path(n); }
   });
   at(end, home);
 }
