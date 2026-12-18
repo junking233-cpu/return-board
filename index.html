@@ -886,8 +886,8 @@ function renderOurs(now){
     div.innerHTML=`<div class="c c-item">${esc(r.label)}</div>`+
       cell('c-buy', r.buy == null ? null : r.buy, r.buyText)+
       cell('c-sell',r.sell == null ? null : r.sell, r.sellText);
-    // 골드바 줄 「내가 살때」 숫자 밑 「(부가세 미포함)」 — 우리 매장 표만 (타사 표는 그대로)
-    if(/^골드바/.test(String(r.label||'')) && r.buy != null){
+    // 골드바 · 실버바 줄 「내가 살때」 숫자 밑 「(부가세 미포함)」 — 우리 매장 표만 (타사 표는 그대로 · 실버바는 사장님 2026-12-18 「실버바도」)
+    if(/^(골드바|실버바)/.test(String(r.label||'')) && r.buy != null){
       const b=div.querySelector('.c-buy');
       if(b) b.insertAdjacentHTML('beforeend','<span class="vat">(부가세 미포함)</span>');
     }
