@@ -192,6 +192,9 @@
     text-shadow:0 .2vh 1vh rgba(0,0,0,.95), 0 0 2.2vh rgba(0,0,0,.75);
   }
   .c-buy .won,.c-sell .won{font-size:.66em;font-weight:500;margin-left:.1em;color:var(--ink-2);}
+  /* 골드바 「내가 살때」(우리 판매가) 숫자 밑 작은 글자 (사장님 2026-12-18 「골드바 판매하는 금액에 그밑에 (부가세 미포함)」) */
+  .c-buy .vat{display:block;font-size:2vh;font-weight:500;color:#d5cdbe;letter-spacing:0;line-height:1.1;margin-top:.15vh;
+    text-shadow:0 .15vh .7vh rgba(0,0,0,.95);}
   .c-buy.text,.c-sell.text{
     font-size:2.75vh;font-weight:500;color:#d5cdbe;
     letter-spacing:0;
@@ -883,6 +886,11 @@ function renderOurs(now){
     div.innerHTML=`<div class="c c-item">${esc(r.label)}</div>`+
       cell('c-buy', r.buy == null ? null : r.buy, r.buyText)+
       cell('c-sell',r.sell == null ? null : r.sell, r.sellText);
+    // 골드바 줄 「내가 살때」 숫자 밑 「(부가세 미포함)」 — 우리 매장 표만 (타사 표는 그대로)
+    if(/^골드바/.test(String(r.label||'')) && r.buy != null){
+      const b=div.querySelector('.c-buy');
+      if(b) b.insertAdjacentHTML('beforeend','<span class="vat">(부가세 미포함)</span>');
+    }
     tbl.appendChild(div);
 
     ['c-buy','c-sell'].forEach(k=>{
